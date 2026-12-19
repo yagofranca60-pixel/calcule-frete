@@ -155,6 +155,7 @@ function start() {
       if (!Number.isFinite(result.total)) throw Error('Confira os valores informados.');
       el('go').textContent = km(route.km[0]);
       el('return').textContent = km(route.km[1]);
+      el('distance').textContent = km(result.distance);
       el('time').textContent = Math.ceil(result.time) + ' min';
       for (const key of ['cost','maintenance','work','additional','plus','total']) el(key).textContent = money(result[key]);
       el('trip').textContent = km(result.distance) + ' • Ida e volta';

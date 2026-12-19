@@ -41,7 +41,8 @@ output{font-size:42px;font-weight:700;letter-spacing:-1.6px;display:block;overfl
 #trip{color:#c6d5ee;font-size:14px;margin-top:6px}
 dl{grid-template-columns:auto auto;gap:12px;margin:20px 0}
 dd{text-align:right;font-weight:600;margin:0}
-dl :nth-child(7),dl :nth-child(8){border-top:1px solid #dde4ee;padding-top:14px}
+.distance,#distance{color:#162945;font-weight:700}
+.costs,#cost{border-top:1px solid #dde4ee;padding-top:14px}
 #submit{background:#ff713d;color:#201c20;border-radius:10px;width:100%;padding:15px;font-size:17px;font-weight:700}
 #submit:disabled{opacity:.6;cursor:wait}
 #message{color:#a43110;font-size:14px;font-weight:600}
