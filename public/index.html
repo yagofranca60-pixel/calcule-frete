@@ -1,0 +1,91 @@
+﻿<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calcule Frete • Entregas e viagens</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="wrap">
+  <strong><svg width="38" height="38" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#ff6936"/><path d="M6 14h16v12H8m14-9h6l5 6v3H22M4 19h9" fill="none" stroke="white" stroke-width="2.5" stroke-linejoin="round"/><circle cx="13" cy="27" r="3" fill="white"/><circle cx="28" cy="27" r="3" fill="white"/></svg>Calcule<span>Frete</span></strong>
+  <button type="reset" form="quote">↺ &nbsp; Limpar dados</button>
+</div></header>
+<main class="wrap">
+  <h1>Quanto cobrar pela viagem?</h1>
+  <p>Estime o valor da entrega ou corrida particular com a volta incluída.</p>
+  <form id="quote">
+    <div class="left">
+      <section>
+        <div class="title"><h2>Trajeto</h2><label class="check"><input type="checkbox" id="manual"> Informar km manualmente</label></div>
+        <div id="addresses"></div>
+        <template>
+          <fieldset>
+            <legend></legend>
+            <label class="cep">CEP<input inputmode="numeric" maxlength="9" placeholder="00000-000" autocomplete="off"></label>
+            <label class="street">Endereço<input maxlength="110" placeholder="Rua ou avenida"></label>
+            <label class="number">Número<input maxlength="10" placeholder="Nº"></label>
+            <label class="district">Bairro<input maxlength="70"></label>
+            <label class="city">Cidade<input maxlength="70"></label>
+            <label class="state">UF<input maxlength="2" placeholder="UF"></label>
+            <small role="status"></small>
+          </fieldset>
+        </template>
+        <div class="grid" id="distances" hidden>
+          <label>Ida (km)<input id="out" inputmode="decimal"></label>
+          <label>Volta (km)<input id="back" inputmode="decimal"></label>
+          <label>Tempo total (min)<input id="duration" inputmode="decimal"></label>
+        </div>
+        <small id="privacy">O ViaCEP consulta o CEP. Ao calcular, o Nominatim recebe os endereços e o OSRM recebe as coordenadas. Evite dados pessoais.</small>
+      </section>
+      <section>
+        <h2>Veículo e combustível</h2>
+        <div class="grid">
+          <label>Veículo<select id="vehicle"><option>Carro</option><option>Moto</option><option>Utilitário</option><option>Van</option><option>Caminhão leve</option></select></label>
+          <label>Combustível<select id="fuel"><option value="gasolina">Gasolina comum</option><option value="diesel">Diesel comum</option><option value="s10">Diesel S10</option><option value="etanol">Etanol</option></select></label>
+          <label>Preço (R$/L)<input id="price" inputmode="decimal" placeholder="Informe"></label>
+        </div>
+        <small id="source" role="status">Buscando média nacional da ANP…</small>
+        <div class="grid">
+          <label>Consumo (km/L)<input id="efficiency" inputmode="decimal" value="11"></label>
+          <label>Desgaste (R$/km)<input id="wear" inputmode="decimal" value="0,35"></label>
+          <label>Seu tempo (R$/h)<input id="hour" inputmode="decimal" value="30"></label>
+        </div>
+        <details><summary>Pedágios, espera e acréscimo</summary>
+          <div class="grid">
+            <label>Extras totais (R$)<input id="extras" inputmode="decimal" value="0"></label>
+            <label>Espera (min)<input id="wait" inputmode="decimal" value="0"></label>
+            <label>Acréscimo (%)<input id="markup" inputmode="decimal" value="15"></label>
+          </div>
+        </details>
+        <small>Consumo, desgaste, hora e acréscimo são exemplos editáveis. Confira os valores antes de calcular.</small>
+      </section>
+    </div>
+    <aside>
+      <div class="hero">
+        <svg viewBox="0 0 320 72" aria-hidden="true"><path d="M18 46C62 4 89 66 145 35S212 8 242 35Q275 65 302 30" fill="none" stroke="#94a6c3" stroke-width="2" stroke-dasharray="5 5"/><circle cx="18" cy="46" r="7" stroke="#fff" stroke-width="4" fill="#172946"/><path fill="#ff7546" fill-rule="evenodd" d="M302 40Q277 14 302 8Q327 14 302 40M297 20a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/></svg>
+        <label>Sugestão de valor<output id="total" aria-live="polite">R$ —</output></label>
+        <div id="trip">Ida e volta</div>
+      </div>
+      <div class="body">
+        <h2>Resumo da viagem</h2>
+        <dl>
+          <dt>Ida</dt><dd id="go">—</dd><dt>Volta</dt><dd id="return">—</dd>
+          <dt>Tempo com espera</dt><dd id="time">—</dd>
+          <dt>Combustível</dt><dd id="cost">—</dd>
+          <dt>Desgaste</dt><dd id="maintenance">—</dd>
+          <dt>Remuneração</dt><dd id="work">—</dd>
+          <dt>Extras</dt><dd id="additional">—</dd>
+          <dt>Acréscimo</dt><dd id="plus">—</dd>
+        </dl>
+        <button id="submit">Calcular frete &nbsp; →</button>
+        <small id="message" role="status"></small>
+        <small id="points"></small>
+        <small>Estimativa para rota de carro, sem trânsito ao vivo nem restrições específicas de caminhões ou motos.</small>
+      </div>
+    </aside>
+  </form>
+  <footer>Preços da <a href="https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/precos-revenda-e-de-distribuicao-combustiveis/shlp/semanal/">ANP</a> · Endereços do <a href="https://viacep.com.br/">ViaCEP</a> · Rotas por OSRM e Nominatim · © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a></footer>
+</main>
+</body></html>
