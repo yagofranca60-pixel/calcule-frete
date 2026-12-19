@@ -24,6 +24,10 @@ async function locateAddress([street, number, district, city, state, cep]) {
   if (cep.length === 8) searches.push({...base, postalcode:cep});
   searches.push(base);
   if (number) searches.push({...base, street});
+  // Uma grafia alternativa precisa coincidir também com o bairro.
+  const alternate = street.replace(/in\b/gi, 'im');
+  const variant = {...base, street:(number + ' ' + alternate).trim()};
+  if (alternate !== street && district) searches.push(variant);
   let completed = false;
   for (const query of searches) {
     const start = Math.max(Date.now(), nextRequest);
@@ -32,6 +36,7 @@ async function locateAddress([street, number, district, city, state, cep]) {
     try {
       const [match] = await requestJSON('https://nominatim.openstreetmap.org/search?' + new URLSearchParams(query));
       completed = true;
+      if (query === variant && !match?.display_name.toLowerCase().split(', ').includes(district.toLowerCase())) continue;
       if (match && Number.isFinite(+match.lon) && Number.isFinite(+match.lat)) {
         const point = {coords:match.lon + ',' + match.lat, label:match.display_name};
         locations.set(key, point);
@@ -52,15 +57,8 @@ async function getRoute(points, progress) {
   for (const [street,,, city, state] of points) {
     if (!street || !city || state.length !== 2) throw Error('Confira endereço, cidade e UF dos dois pontos.');
   }
-  progress('Localizando os CEPs…');
-  const [origin, destination] = await Promise.all(points.map(postcodePoint));
-  if (origin && destination && origin.coords !== destination.coords) {
-    progress('Calculando ida e volta…');
-    try { return await drive(origin, destination); }
-    catch { /* Tenta a rota pelo endereço. */ }
-  }
   progress('Buscando ida e volta…');
-  if (location.protocol !== 'file:') {
+  if (globalThis.location?.protocol !== 'file:') {
     try {
       const data = await requestJSON('/rota', {
         method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(points)
@@ -93,25 +91,4 @@ async function drive(a, b) {
   }
   throw Error('Não encontrei uma rota de carro entre os pontos. Verifique os endereços e tente novamente.');
 }
-const postcodeCache = new Map();
-
-async function postcodePoint([street, number, , city, state, cep]) {
-  if (number || !/^\d{8}$/.test(cep)) return null;
-  const normalize = text => text?.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
-  try {
-    if (!postcodeCache.has(cep)) {
-      postcodeCache.set(cep, await requestJSON('https://brasilapi.com.br/api/cep/v2/' + cep, {}, 4500));
-    }
-    const data = postcodeCache.get(cep);
-    if (data.cep !== cep || normalize(data.street) !== normalize(street) ||
-        normalize(data.city) !== normalize(city) || normalize(data.state) !== normalize(state)) return null;
-    const {longitude, latitude} = data.location.coordinates;
-    if (!(longitude >= -74 && longitude <= -34 && latitude != null && latitude !== '' &&
-          latitude >= -34 && latitude <= 6)) return null;
-    return {coords:Number(longitude) + ',' + Number(latitude),
-      label:street + ', ' + city + ' - ' + state + ' • CEP ' + cep.slice(0,5) + '-' + cep.slice(5)};
-  } catch { return null; }
-}
-
-
 if (typeof module !== 'undefined') module.exports = {getRoute, validRoute};

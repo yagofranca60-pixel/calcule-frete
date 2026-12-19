@@ -22,9 +22,12 @@ function start() {
   let edited = false;
 
   let lastQuote;
+  let recalculate = false;
   function clearResult() {
     lastQuote = null;
     version++;
+    el('submit').disabled = false;
+    el('submit').textContent = 'Calcular frete →';
     document.querySelectorAll('dd').forEach(field => field.textContent = '—');
     el('total').textContent = 'R$ —';
     el('trip').textContent = 'Ida e volta';
@@ -63,11 +66,15 @@ function start() {
         filled = true;
         clearResult();
         status.textContent = fields.every(f => f.value) ? '' : 'Complete os dados que faltam.';
+        if (recalculate && points.every(point => point.ready())) el('quote').requestSubmit();
       } catch {
         if (id === request) status.textContent = 'CEP indisponível. Preencha o endereço manualmente.';
       }
     };
     return {
+      ready() {
+        return filled && street.value.trim() && city.value.trim() && state.value.length === 2;
+      },
       reset() { request++; filled = false; status.textContent = ''; },
       read() {
         if (status.textContent.startsWith('Consultando')) throw Error('Aguarde a consulta do CEP.');
@@ -126,6 +133,7 @@ function start() {
     if (lastQuote) updatePrice();
   };
   el('quote').onreset = () => {
+    recalculate = false;
     points.forEach(p => p.reset());
     edited = false;
     clearResult();
@@ -159,6 +167,7 @@ function start() {
 
   el('quote').onsubmit = async event => {
     event.preventDefault();
+    recalculate = true;
     clearResult();
     const id = version;
     const button = el('submit');
@@ -167,7 +176,8 @@ function start() {
     try {
       const options = {price:read('price', true), efficiency:read('efficiency', true), wear:read('wear'),
         hour:read('hour'), extras:read('extras'), wait:read('wait'), markup:read('markup')};
-      const route = await getRoute([points[1].read(), points[0].read()], text => {
+      const addresses = [points[1].read(), points[0].read()];
+      const route = await getRoute(addresses, text => {
         if (id === version) button.textContent = text;
       });
       if (id !== version) return;
@@ -181,13 +191,23 @@ function start() {
       lastQuote = {route, options};
       updatePrice();
       el('trip').textContent = km(result.distance) + ' • Ida e volta';
-      if (route.addresses) el('points').textContent = 'Confira os pontos aproximados antes de cobrar.\nPartida: ' +
-        route.addresses[0] + '\nDestino: ' + route.addresses[1];
+      if (route.addresses) {
+        const mismatch = route.addresses.some((label, i) => {
+          const postal = label.match(/\b\d{5}-?\d{3}\b/)?.[0].replace('-', '');
+          return postal && addresses[i][5] && postal !== addresses[i][5];
+        });
+        const note = mismatch
+          ? 'O mapa indica um CEP diferente para o trecho. Confira os pontos e informe os números para melhorar a estimativa.'
+          : 'Confira os pontos aproximados antes de cobrar.';
+        el('points').textContent = note + '\nPartida: ' + route.addresses[0] + '\nDestino: ' + route.addresses[1];
+      }
     } catch (error) {
       if (id === version) el('message').textContent = error.name === 'Error' ? error.message : 'A consulta da rota falhou. Tente calcular novamente.';
     } finally {
-      button.disabled = false;
-      button.textContent = 'Calcular frete →';
+      if (id === version) {
+        button.disabled = false;
+        button.textContent = 'Calcular frete →';
+      }
     }
   };
 }

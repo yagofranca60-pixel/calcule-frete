@@ -30,13 +30,13 @@ test('rejeita resposta incompleta do serviço de rotas', () => {
   assert.equal(validRoute({km:[10,0], minutes:12}), false);
 });
 
-test('usa coordenadas do CEP e tenta outro roteador quando o primeiro falha', async t => {
-  const points = ['11111111','22222222'].map(cep => ['Rua A','','','Cidade','SP',cep]);
+test('consulta a rua e tenta outro roteador quando o primeiro falha', async t => {
+  const points = ['Rua A','Rua B'].map(street => [street,'','','Cidade','SP','']);
   t.mock.method(global, 'fetch', async url => {
-    if (url.includes('brasilapi')) {
-      const cep = url.split('/').pop();
-      return Response.json({cep, street:'Rua A', city:'Cidade', state:'SP',
-        location:{coordinates:{longitude:cep.startsWith('1') ? -46 : -47, latitude:-23}}});
+    if (url === '/rota') throw Error('offline');
+    if (url.includes('nominatim')) {
+      const street = new URL(url).searchParams.get('street');
+      return Response.json([{lon:street === 'Rua A' ? -46 : -47,lat:-23,display_name:street}]);
     }
     if (url.includes('router.project-osrm.org')) throw Error('offline');
     assert.match(url, /routed-car.*-46,-23;-47,-23;-46,-23/);
@@ -45,4 +45,19 @@ test('usa coordenadas do CEP e tenta outro roteador quando o primeiro falha', as
   const result = await getRoute(points, () => {});
   assert.deepEqual(result.km, [12,9]);
   assert.equal(result.minutes, 18);
+});
+
+test('destinos na mesma cidade usam as ruas próprias, mesmo com coordenadas postais iguais', async t => {
+  const origin = ['Rua A','','','Cidade','SP','11111111'];
+  t.mock.method(global, 'fetch', async (url, options) => {
+    if (url.includes('brasilapi')) throw Error('Não usar coordenadas genéricas');
+    assert.equal(url, '/rota');
+    const [,destination] = JSON.parse(options.body);
+    return Response.json({km:destination[0] === 'Rua B' ? [3,4] : [5,6], minutes:10});
+  });
+  const routes = [];
+  for (const name of ['Rua B','Rua C']) {
+    routes.push(await getRoute([origin,[name,'','','Cidade','SP','22222222']], () => {}));
+  }
+  assert.deepEqual(routes.map(r => r.km), [[3,4],[5,6]]);
 });

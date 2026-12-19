@@ -4,10 +4,19 @@ from io import BytesIO
 from unittest.mock import patch
 
 from openpyxl import Workbook
-from server import extract_prices, route, PRODUCTS
+from server import extract_prices, route, locate, PRODUCTS
 
 
 class Tests(unittest.TestCase):
+    @patch("server.map_request")
+    def test_spelling_variant_requires_matching_district(self, request):
+        match = dict(lon="-46.38", lat="-23.55", display_name="Rua Rolim, Parque, Cidade")
+        request.side_effect = [[], [match], [], [match]]
+        self.assertEqual(locate("Rua Rolin", "", "Parque", "Cidade", "SP", "")[1], match["display_name"])
+        self.assertIn("Rua+Rolim", request.call_args.args[0])
+        with self.assertRaises(ValueError):
+            locate("Rua Rolin", "", "Centro", "Cidade", "SP", "")
+
     def test_latest_complete_week(self):
         workbook = Workbook()
         for day in (1, 8, 15):

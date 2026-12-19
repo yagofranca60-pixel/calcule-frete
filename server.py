@@ -1,6 +1,7 @@
 ﻿import json
 import time
 import threading
+import re
 from datetime import date
 from functools import lru_cache
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -78,13 +79,17 @@ def locate(street, number, district, city, state, cep):
     base = dict(format="jsonv2", countrycodes="br", limit=1, city=city, state=state,
                 street=f"{number} {street}".strip())
     queries = [dict(base, postalcode=cep)] if cep else []
-    if district:
-        queries.append(dict(base, street=base["street"] + ", " + district))
     queries.append(base)
+    alternate = re.sub(r"in\b", "im", street, flags=re.IGNORECASE)
+    variant = dict(base, street=f"{number} {alternate}".strip())
+    if alternate != street and district:
+        queries.append(variant)
     for query in queries:
         matches = map_request("https://nominatim.openstreetmap.org/search?" + urlencode(query))
         if matches:
             point = matches[0]
+            if query is variant and district.casefold() not in point["display_name"].casefold().split(", "):
+                continue
             return f'{float(point["lon"])},{float(point["lat"])}', point["display_name"]
     raise ValueError(f"Endereço não localizado em {city}. Confira os dados.")
 
@@ -142,4 +147,3 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     print("Abra http://127.0.0.1:8765")
     ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
-
