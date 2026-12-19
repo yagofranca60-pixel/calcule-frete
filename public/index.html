@@ -48,14 +48,13 @@
           <label>Desgaste (R$/km)<input id="wear" inputmode="decimal" value="0,35"></label>
           <label>Seu tempo (R$/h)<input id="hour" inputmode="decimal" value="30"></label>
         </div>
-        <details><summary>Pedágios, espera e acréscimo</summary>
+        <details><summary>Pedágios e espera</summary>
           <div class="grid">
             <label>Extras totais (R$)<input id="extras" inputmode="decimal" value="0"></label>
             <label>Espera (min)<input id="wait" inputmode="decimal" value="0"></label>
-            <label>Acréscimo (%)<input id="markup" inputmode="decimal" value="15"></label>
           </div>
         </details>
-        <small>Consumo, desgaste, hora e acréscimo são exemplos editáveis. Confira os valores antes de calcular.</small>
+        <small>Consumo, desgaste e valor por hora são exemplos editáveis. Confira os valores antes de calcular.</small>
       </section>
     </div>
     <aside>
@@ -63,6 +62,11 @@
         <svg viewBox="0 0 320 72" aria-hidden="true"><path d="M18 46C62 4 89 66 145 35S212 8 242 35Q275 65 302 30" fill="none" stroke="#94a6c3" stroke-width="2" stroke-dasharray="5 5"/><circle cx="18" cy="46" r="7" stroke="#fff" stroke-width="4" fill="#172946"/><path fill="#ff7546" fill-rule="evenodd" d="M302 40Q277 14 302 8Q327 14 302 40M297 20a5 5 0 1 0 10 0a5 5 0 1 0-10 0"/></svg>
         <label>Sugestão de valor<output id="total" aria-live="polite">R$ —</output></label>
         <div id="trip">Ida e volta</div>
+        <div class="profit">
+          <label for="markup">Lucro desejado (%)</label>
+          <input id="markup" inputmode="decimal" value="15" maxlength="8" aria-describedby="profitNote">
+        </div>
+        <small id="profitNote">Percentual sobre os custos, incluindo seu tempo.</small>
       </div>
       <div class="body">
         <h2>Resumo da viagem</h2>
@@ -74,7 +78,7 @@
           <dt>Desgaste</dt><dd id="maintenance">—</dd>
           <dt>Remuneração</dt><dd id="work">—</dd>
           <dt>Extras</dt><dd id="additional">—</dd>
-          <dt>Acréscimo</dt><dd id="plus">—</dd>
+          <dt>Lucro estimado</dt><dd id="plus">—</dd>
         </dl>
         <button id="submit">Calcular frete &nbsp; →</button>
         <small id="message" role="status"></small>

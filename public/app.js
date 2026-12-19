@@ -21,7 +21,9 @@ function start() {
   let prices;
   let edited = false;
 
+  let lastQuote;
   function clearResult() {
+    lastQuote = null;
     version++;
     document.querySelectorAll('dd').forEach(field => field.textContent = '—');
     el('total').textContent = 'R$ —';
@@ -119,7 +121,10 @@ function start() {
     }
     defaults();
   };
-  el('quote').oninput = clearResult;
+  el('quote').oninput = event => {
+    if (event.target !== el('markup')) return clearResult();
+    if (lastQuote) updatePrice();
+  };
   el('quote').onreset = () => {
     points.forEach(p => p.reset());
     edited = false;
@@ -132,9 +137,24 @@ function start() {
     if (!/^\d*\.?\d+$/.test(raw) || !Number.isFinite(+raw) || (positive && +raw <= 0)) {
       if (field.closest('details')) field.closest('details').open = true;
       field.focus();
-      throw Error('Confira o campo ' + field.parentElement.textContent.trim() + '.');
+      throw Error('Confira o campo ' + field.labels[0].textContent.trim() + '.');
     }
     return +raw;
+  }
+
+  function updatePrice() {
+    const {route, options} = lastQuote;
+    try {
+      const result = calculate(route, {...options, markup:read('markup')});
+      if (!Number.isFinite(result.total)) throw Error('Confira os valores informados.');
+      el('plus').textContent = money(result.plus);
+      el('total').textContent = money(result.total);
+      el('message').textContent = '';
+    } catch (error) {
+      el('plus').textContent = '—';
+      el('total').textContent = 'R$ —';
+      el('message').textContent = error.message;
+    }
   }
 
   el('quote').onsubmit = async event => {
@@ -157,7 +177,9 @@ function start() {
       el('return').textContent = km(route.km[1]);
       el('distance').textContent = km(result.distance);
       el('time').textContent = Math.ceil(result.time) + ' min';
-      for (const key of ['cost','maintenance','work','additional','plus','total']) el(key).textContent = money(result[key]);
+      for (const key of ['cost','maintenance','work','additional']) el(key).textContent = money(result[key]);
+      lastQuote = {route, options};
+      updatePrice();
       el('trip').textContent = km(result.distance) + ' • Ida e volta';
       if (route.addresses) el('points').textContent = 'Confira os pontos aproximados antes de cobrar.\nPartida: ' +
         route.addresses[0] + '\nDestino: ' + route.addresses[1];
