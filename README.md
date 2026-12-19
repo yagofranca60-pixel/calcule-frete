@@ -28,10 +28,10 @@ Os parâmetros iniciais são exemplos. Trocar veículo ou combustível carrega n
 
 ## Dados e limites
 
-- O [ViaCEP](https://viacep.com.br/) recebe o CEP. Os campos são editáveis. Informe o número para melhorar a localização.
+- O [ViaCEP](https://viacep.com.br/) e a [BrasilAPI](https://brasilapi.com.br/) recebem o CEP. Sem números, o app prioriza as coordenadas dos dois CEPs quando disponíveis e compatíveis com os endereços. Os campos são editáveis. Informe o número para melhorar a localização.
 - O servidor verifica a [planilha semanal nacional da ANP](https://www.gov.br/anp/pt-br/assuntos/precos-e-defesa-da-concorrencia/precos/precos-revenda-e-de-distribuicao-combustiveis/shlp/semanal/) no primeiro acesso e após 24 horas de cache. Usa a semana completa mais recente com gasolina comum, etanol, diesel comum e S10. Confira a data exibida. Se a atualização falhar, use a referência salva ou informe o preço local.
-- Ao calcular, o [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) recebe os endereços e o [OSRM](https://project-osrm.org/) recebe as coordenadas. Dados © [OpenStreetMap](https://www.openstreetmap.org/copyright). Os resultados podem ser aproximados. Confira os pontos exibidos e evite enviar endereços confidenciais. O modo manual permite calcular sem enviar endereços.
-- A rota considera carro, sem trânsito ao vivo ou restrições específicas para outros veículos. Informe os quilômetros e o tempo manualmente se a rota for inadequada ou o serviço estiver indisponível.
+- Na busca por endereço, o [Nominatim](https://operations.osmfoundation.org/policies/nominatim/) recebe os endereços e o [OSRM](https://project-osrm.org/) recebe as coordenadas. Dados © [OpenStreetMap](https://www.openstreetmap.org/copyright). Os resultados podem ser aproximados. Confira os pontos exibidos e evite enviar endereços confidenciais. Se o servidor local falhar, o navegador tenta a consulta diretamente.
+- A rota considera carro, sem trânsito ao vivo ou restrições específicas para outros veículos. O aplicativo calcula ida e volta automaticamente e tenta um segundo servidor de rotas quando necessário. Se nenhum serviço responder, confira os endereços e tente novamente.
 - Projeto para uso local e ocasional. O servidor limita as consultas de mapas e mantém respostas em memória. Para uso em escala, configure serviços de mapas dedicados e uma infraestrutura de produção.
 
 ## Testes

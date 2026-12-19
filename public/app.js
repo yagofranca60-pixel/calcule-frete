@@ -53,11 +53,8 @@ function start() {
       status.textContent = 'Consultando CEP…';
       const snapshot = fields.map(field => field.value);
       try {
-        const response = await fetch('https://viacep.com.br/ws/' + code + '/json/', {signal: AbortSignal.timeout(8500)});
-        const data = await response.json();
+        const values = await lookupCep(code);
         if (id !== request) return;
-        if (!response.ok || data.erro) throw Error();
-        const values = [data.logradouro, data.bairro, data.localidade, data.uf];
         fields.forEach((field, i) => {
           if (snapshot[i] === field.value) field.value = values[i] || '';
         });
@@ -122,18 +119,11 @@ function start() {
     }
     defaults();
   };
-  function mode() {
-    el('distances').hidden = !el('manual').checked;
-    el('addresses').hidden = el('privacy').hidden = el('manual').checked;
-  }
-  el('manual').onchange = mode;
   el('quote').oninput = clearResult;
   el('quote').onreset = () => {
     points.forEach(p => p.reset());
     edited = false;
     clearResult();
-    el('manual').checked = false;
-    mode();
     setTimeout(setPrice, 0);
   };
   function read(id, positive = false) {
@@ -147,17 +137,6 @@ function start() {
     return +raw;
   }
 
-  async function getRoute() {
-    if (el('manual').checked) return { km:[read('out', true),read('back', true)], minutes:read('duration', true) };
-    const response = await fetch('/rota', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body:JSON.stringify([points[1].read(), points[0].read()]), signal:AbortSignal.timeout(45000)
-    });
-    const data = await response.json();
-    if (!response.ok) throw Error(data.error);
-    return data;
-  }
-
   el('quote').onsubmit = async event => {
     event.preventDefault();
     clearResult();
@@ -168,7 +147,9 @@ function start() {
     try {
       const options = {price:read('price', true), efficiency:read('efficiency', true), wear:read('wear'),
         hour:read('hour'), extras:read('extras'), wait:read('wait'), markup:read('markup')};
-      const route = await getRoute();
+      const route = await getRoute([points[1].read(), points[0].read()], text => {
+        if (id === version) button.textContent = text;
+      });
       if (id !== version) return;
       const result = calculate(route, options);
       if (!Number.isFinite(result.total)) throw Error('Confira os valores informados.');
@@ -180,12 +161,13 @@ function start() {
       if (route.addresses) el('points').textContent = 'Confira os pontos aproximados antes de cobrar.\nPartida: ' +
         route.addresses[0] + '\nDestino: ' + route.addresses[1];
     } catch (error) {
-      if (id === version) el('message').textContent = error.name === 'Error' ? error.message : 'Sem conexão com a rota. Informe os km manualmente.';
+      if (id === version) el('message').textContent = error.name === 'Error' ? error.message : 'A consulta da rota falhou. Tente calcular novamente.';
     } finally {
       button.disabled = false;
       button.textContent = 'Calcular frete →';
     }
   };
 }
+
 
 

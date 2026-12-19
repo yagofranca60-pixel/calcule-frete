@@ -86,13 +86,13 @@ def locate(street, number, district, city, state, cep):
         if matches:
             point = matches[0]
             return f'{float(point["lon"])},{float(point["lat"])}', point["display_name"]
-    raise ValueError(f"Endereço não localizado em {city}. Confira os dados ou informe a distância.")
+    raise ValueError(f"Endereço não localizado em {city}. Confira os dados.")
 
 
 @lru_cache(maxsize=128)
 def route(a, b):
     if a == b:
-        raise ValueError("Os pontos coincidem. Verifique os números ou informe a distância.")
+        raise ValueError("Os pontos coincidem. Verifique os números.")
     url = f"https://router.project-osrm.org/route/v1/driving/{a};{b};{a}?overview=false&radiuses=500;500;500"
     legs = map_request(url)["routes"][0]["legs"]
     if len(legs) != 2 or any(item["distance"] <= 0 for item in legs):
@@ -136,9 +136,10 @@ class Handler(SimpleHTTPRequestHandler):
         except ValueError as error:
             self.respond(dict(error=str(error)), 422)
         except Exception:
-            self.respond(dict(error="Rota indisponível. Tente novamente ou informe os km manualmente."), 503)
+            self.respond(dict(error="Rota indisponível. Tente novamente."), 503)
 
 
 if __name__ == "__main__":
     print("Abra http://127.0.0.1:8765")
     ThreadingHTTPServer(("127.0.0.1", 8765), Handler).serve_forever()
+

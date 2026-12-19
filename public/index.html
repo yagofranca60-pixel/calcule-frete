@@ -1,10 +1,11 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Calcule Frete • Entregas e viagens</title>
   <link rel="stylesheet" href="style.css">
+  <script defer src="routes.js"></script>
   <script defer src="app.js"></script>
 </head>
 <body>
@@ -18,7 +19,7 @@
   <form id="quote">
     <div class="left">
       <section>
-        <div class="title"><h2>Trajeto</h2><label class="check"><input type="checkbox" id="manual"> Informar km manualmente</label></div>
+        <h2>Trajeto de ida e volta</h2>
         <div id="addresses"></div>
         <template>
           <fieldset>
@@ -32,12 +33,7 @@
             <small role="status"></small>
           </fieldset>
         </template>
-        <div class="grid" id="distances" hidden>
-          <label>Ida (km)<input id="out" inputmode="decimal"></label>
-          <label>Volta (km)<input id="back" inputmode="decimal"></label>
-          <label>Tempo total (min)<input id="duration" inputmode="decimal"></label>
-        </div>
-        <small id="privacy">O ViaCEP consulta o CEP. Ao calcular, o Nominatim recebe os endereços e o OSRM recebe as coordenadas. Evite dados pessoais.</small>
+        <small id="privacy">ViaCEP e BrasilAPI consultam o CEP. Ao calcular, o Nominatim recebe os endereços e o OSRM recebe as coordenadas. Evite dados pessoais.</small>
       </section>
       <section>
         <h2>Veículo e combustível</h2>

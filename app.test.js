@@ -22,3 +22,27 @@ test('inclui espera e despesas sem acréscimo', () => {
 test('dobrar a eficiência reduz à metade o gasto com combustível', () => {
   assert.equal(calculate(trip, {...options, efficiency:20}).cost, 15);
 });
+
+const {getRoute, validRoute} = require('./public/routes.js');
+
+test('rejeita resposta incompleta do serviço de rotas', () => {
+  assert.equal(validRoute({km:[10], minutes:12}), false);
+  assert.equal(validRoute({km:[10,0], minutes:12}), false);
+});
+
+test('usa coordenadas do CEP e tenta outro roteador quando o primeiro falha', async t => {
+  const points = ['11111111','22222222'].map(cep => ['Rua A','','','Cidade','SP',cep]);
+  t.mock.method(global, 'fetch', async url => {
+    if (url.includes('brasilapi')) {
+      const cep = url.split('/').pop();
+      return Response.json({cep, street:'Rua A', city:'Cidade', state:'SP',
+        location:{coordinates:{longitude:cep.startsWith('1') ? -46 : -47, latitude:-23}}});
+    }
+    if (url.includes('router.project-osrm.org')) throw Error('offline');
+    assert.match(url, /routed-car.*-46,-23;-47,-23;-46,-23/);
+    return Response.json({routes:[{legs:[{distance:12000,duration:600},{distance:9000,duration:480}]}]});
+  });
+  const result = await getRoute(points, () => {});
+  assert.deepEqual(result.km, [12,9]);
+  assert.equal(result.minutes, 18);
+});
